@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur EDPM — Décide maintenant</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700;800;900&family=Barlow:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+
+:root {
+  --noir: #fdf6f4;
+  --fond: #fef7f5;
+  --fond2: #fdeee9;
+  --fond3: #fce4dc;
+  --accent: #d84e2e;
+  --danger: #c0392b;
+  --warn: #e67e22;
+  --info: #1a6fa8;
+  --texte: #2c1a14;
+  --texte-doux: #7a5a52;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: 'Barlow', sans-serif; background: var(--fond); color: var(--texte); overflow-x: hidden; }
+
+/* --- UTILITAIRES --- */
+.hidden { display: none !important; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+@keyframes fadeInFast { from { opacity:0; } to { opacity:1; } }
+@keyframes pulse { 0%,100%{opacity:1;}50%{opacity:0.5;} }
+@keyframes shake { 0%,100%{transform:translateX(0);}20%{transform:translateX(-8px);}40%{transform:translateX(8px);}60%{transform:translateX(-5px);}80%{transform:translateX(5px);} }
+@keyframes slideUp { from{transform:translateY(30px);opacity:0;}to{transform:translateY(0);opacity:1;} }
+@keyframes countDown { from{stroke-dashoffset:0;}to{stroke-dashoffset:283;} }
+@keyframes zoomIn { from{transform:scale(0.5);opacity:0;}to{transform:scale(1);opacity:1;} }
+@keyframes spin { to{transform:rotate(360deg);} }
+@keyframes blink { 0%,100%{opacity:1;}50%{opacity:0;} }
+
+/* --- ÉCRAN INTRO --- */
+#screen-intro {
+  min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:30px 20px; position:relative; overflow:hidden;
+  background: radial-gradient(ellipse at 20% 30%, rgba(216,78,46,0.12) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 70%, rgba(26,111,168,0.10) 0%, transparent 60%),
+              #fdf6f4;
+}
+#screen-intro::before {
+  content:''; position:absolute; inset:0;
+  background: repeating-linear-gradient(0deg,transparent,transparent 59px,rgba(216,78,46,0.04) 60px),
+              repeating-linear-gradient(90deg,transparent,transparent 59px,rgba(216,78,46,0.04) 60px);
+}
+.intro-eyebrow { font-family:'Exo 2',sans-serif; font-size:11px; font-weight:800; letter-spacing:0.2em; text-transform:uppercase; color:var(--accent); border:1.5px solid var(--accent); padding:5px 16px; border-radius:30px; margin-bottom:24px; animation:fadeIn 0.5s 0.2s both; }
+.intro-h1 { font-family:'Exo 2',sans-serif; font-size:clamp(32px,7vw,58px); font-weight:900; line-height:1.1; text-align:center; margin-bottom:12px; animation:fadeIn 0.5s 0.4s both; }
+.intro-h1 em { color:var(--accent); font-style:normal; }
+.intro-sub { font-size:16px; color:var(--texte-doux); text-align:center; max-width:500px; line-height:1.65; margin-bottom:32px; animation:fadeIn 0.5s 0.6s both; }
+
+/* Stats ONISR sur l'intro */
+.onisr-band { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; max-width:560px; width:100%; margin-bottom:32px; animation:fadeIn 0.5s 0.8s both; }
+.onisr-stat { background: #fff; border: 1.5px solid #f5c4b3; border-radius: 12px; padding: 14px 12px; text-align: center; }
+.onisr-num { font-family:'Exo 2',sans-serif; font-size:26px; font-weight:900; line-height:1; margin-bottom:4px; }
+.onisr-lbl { font-size:11px; color: #7a5a52; line-height:1.4; }
+.onisr-stat.danger .onisr-num { color: #c0392b; }
+.onisr-stat.warn .onisr-num { color: #e67e22; }
+.onisr-stat.info .onisr-num { color: #1a6fa8; }
+
+.sc-preview { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:520px; width:100%; margin-bottom:32px;  }
+.sc-prev-item { background: #fff; border: 1.5px solid #f5c4b3; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: #7a5a52; }
+.sc-prev-num { font-family:'Exo 2',sans-serif; font-size:20px; font-weight:900; color: #d84e2e; line-height:1; }
+
+.btn-go { font-family:'Exo 2',sans-serif; font-size:18px; font-weight:800; background: #d84e2e; color: #fff; border:none; padding:16px 52px; border-radius:50px; cursor:pointer; letter-spacing:0.05em; transition:all 0.2s; box-shadow:0 4px 20px rgba(216,78,46,0.3);  }
+.btn-go:hover { transform:translateY(-3px) scale(1.04); box-shadow:0 8px 32px rgba(216,78,46,0.45); }
+.onisr-credit { font-size:10px; color: #b89080; margin-top:16px; animation:fadeIn 0.5s 1.4s both; }
+
+/* --- ÉCRAN ANIMATION --- */
+#screen-anim {
+  display:none; flex-direction:column; min-height:100vh;
+  background: #fef7f5;
+}
+.anim-topbar { display:flex; align-items:center; justify-content:space-between; padding:14px 20px; background: #fdeee9; border-bottom: 1px solid #f5c4b3; }
+.anim-badge { font-family:'Exo 2',sans-serif; font-size:11px; font-weight:800; letter-spacing:0.15em; text-transform:uppercase; }
+.anim-timer-wrap { position:relative; width:44px; height:44px; }
+.anim-timer-wrap svg { position:absolute; inset:0; transform:rotate(-90deg); }
+.anim-timer-num { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'Exo 2',sans-serif; font-size:14px; font-weight:900; color: #d84e2e; }
+.anim-timer-track { fill:none; stroke: #f5c4b3; stroke-width:3; }
+.anim-timer-fill { fill:none; stroke: #d84e2e; stroke-width:3; stroke-linecap:round; stroke-dasharray:283; }
+
+.anim-scene { flex:1; position:relative; overflow:hidden; min-height:340px; }
+canvas.anim-canvas { position:absolute; inset:0; width:100%; height:100%; }
+
+.anim-caption { padding:14px 20px 0; }
+.anim-caption-badge { font-family:'Exo 2',sans-serif; font-size:10px; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color: #d84e2e; margin-bottom:5px; }
+.anim-caption-text { font-size:15px; font-weight:600; color: #2c1a14; line-height:1.5; }
+
+.anim-data-strip { display:flex; gap:12px; padding:14px 20px; flex-wrap:wrap; }
+.anim-data-pill { background: #fff; border: 1.5px solid #f5c4b3; border-radius:20px; padding:5px 12px; font-size:12px; font-weight:600; color: #7a5a52; display:flex; align-items:center; gap:6px; }
+.anim-data-pill .pill-val { font-family:'Exo 2',sans-serif; font-weight:800; color: #e67e22; font-size:13px; }
+
+/* --- ÉCRAN QUESTION --- */
+#screen-question { display:none; flex-direction:column; min-height:100vh; background: #fef7f5; }
+
+.q-topbar { display:flex; align-items:center; justify-content:space-between; padding:12px 20px; background: #fdeee9; border-bottom: 1px solid #f5c4b3; }
+.q-progress-dots { display:flex; gap:6px; }
+.q-dot { width:10px; height:10px; border-radius:50%; background: #f5c4b3; transition:background 0.3s; }
+.q-dot.done { background: #d84e2e; }
+.q-dot.active { background: #e67e22; box-shadow:0 0 0 3px rgba(230,126,34,0.2); }
+.q-score-live { font-family:'Exo 2',sans-serif; font-size:14px; font-weight:800; color: #d84e2e; }
+
+.q-minimap { margin:0 20px 14px; border-radius:12px; overflow:hidden; height:160px; position:relative; background: #fce4dc; border: 1px solid #f5c4b3; }
+canvas.q-minimap-canvas { position:absolute; inset:0; width:100%; height:100%; }
+.q-minimap-badge { position:absolute; top:10px; left:12px; font-family:'Exo 2',sans-serif; font-size:10px; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; background:rgba(255,255,255,0.85); color: #e67e22; padding:4px 10px; border-radius:20px; }
+
+.q-question-wrap { padding:0 20px 16px; }
+.q-sc-label { font-family:'Exo 2',sans-serif; font-size:11px; font-weight:800; color: #d84e2e; letter-spacing:0.15em; text-transform:uppercase; margin-bottom:8px; }
+.q-question-text { font-family:'Exo 2',sans-serif; font-size:20px; font-weight:800; color: #2c1a14; line-height:1.3; margin-bottom:18px; }
+
+.q-choices { padding:0 20px; display:flex; flex-direction:column; gap:10px; }
+.q-choice { background: #fff; border:1.5px solid #f5c4b3; border-radius:12px; padding:13px 16px; display:flex; align-items:flex-start; gap:12px; cursor:pointer; transition:all 0.18s; font-size:14px; font-weight:500; color: #2c1a14; text-align:left; }
+.q-choice:hover:not(:disabled) { background: #fdeee9; border-color: #d84e2e; color: #2c1a14; transform:translateX(4px); }
+.q-choice .ql { width:26px; height:26px; border-radius:7px; background: #fce4dc; display:flex; align-items:center; justify-content:center; font-family:'Exo 2',sans-serif; font-size:11px; font-weight:900; color: #d84e2e; flex-shrink:0; margin-top:1px; transition:all 0.18s; }
+.q-choice.correct { background: #e8f5e9; border-color: #4caf50; }
+.q-choice.correct .ql { background: #4caf50; color: #fff; }
+.q-choice.wrong { background: #ffebee; border-color: #c0392b; animation:shake 0.4s; }
+.q-choice.wrong .ql { background: #c0392b; color: #fff; }
+.q-choice.neutral-shown { background: #fff8e1; border-color: #e67e22; }
+.q-choice.neutral-shown .ql { background: #e67e22; color: #fff; }
+.q-choice:disabled { cursor:default; }
+
+/* Feedback */
+.q-feedback { margin:14px 20px 0; border-radius:12px; padding:16px 18px; display:none; animation:slideUp 0.35s both; }
+.q-feedback.fb-ok { background: #e8f5e9; border:1.5px solid #4caf50; }
+.q-feedback.fb-ko { background: #ffebee; border:1.5px solid #c0392b; }
+.fb-hd { font-family:'Exo 2',sans-serif; font-size:15px; font-weight:800; margin-bottom:8px; }
+.fb-ok .fb-hd { color: #2e7d32; }
+.fb-ko .fb-hd { color: #c0392b; }
+.fb-body { font-size:13.5px; color: #4a3a30; line-height:1.65; }
+.fb-body strong { color: #2c1a14; }
+.fb-stat-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.fb-stat-chip { font-family:'Exo 2',sans-serif; font-size:11px; font-weight:700; background: #fdeee9; border-radius:6px; padding:4px 10px; color: #d84e2e; border: 1px solid #f5c4b3; }
+.fb-biais { margin-top:10px; padding:8px 12px; background: #e3f0fb; border-radius:8px; font-size:12.5px; color: #3a5f7a; font-style:italic; }
+.fb-biais em { color: #1a6fa8; font-style:normal; }
+
+.btn-next-q { margin:14px 20px 24px; background: #d84e2e; color: #fff; border:none; border-radius:12px; padding:14px; font-family:'Exo 2',sans-serif; font-size:16px; font-weight:800; cursor:pointer; display:none; transition:all 0.2s; letter-spacing:0.04em; }
+.btn-next-q:hover { background: #c0392b; transform:translateY(-2px); }
+
+/* --- ÉCRAN RÉSULTAT --- */
+#screen-result {
+  display:none; flex-direction:column; align-items:center; justify-content:center;
+  min-height:100vh; padding:32px 24px; text-align:center;
+  background: radial-gradient(ellipse at 50% 20%, rgba(216,78,46,0.08) 0%, transparent 60%), #fef7f5;
+}
+.res-badge { font-size:60px; margin-bottom:16px; animation:zoomIn 0.5s 0.3s both; }
+.res-score { font-family:'Exo 2',sans-serif; font-size:clamp(56px,14vw,88px); font-weight:900; line-height:1; margin-bottom:4px; }
+.res-sous { font-family:'Exo 2',sans-serif; font-size:13px; font-weight:700; color:#7a5a52; text-transform:uppercase; letter-spacing:0.1em; margin-bottom:20px; }
+.res-msg { font-size:15px; color:#7a5a52; line-height:1.7; max-width:480px; margin-bottom:28px; }
+.res-msg strong { color:#2c1a14; }
+
+/* Stats personnelles résultat */
+.res-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; max-width:480px; width:100%; margin-bottom:28px; }
+.res-stat { background:#fff; border:1.5px solid #f5c4b3; border-radius:10px; padding:12px; text-align:center; }
+.res-stat-n { font-family:'Exo 2',sans-serif; font-size:24px; font-weight:900; }
+.res-stat-l { font-size:11px; color:#7a5a52; margin-top:3px; line-height:1.3; }
+
+.res-recap { width:100%; max-width:500px; display:flex; flex-direction:column; gap:8px; margin-bottom:28px; text-align:left; }
+.rec-item { background:#fff; border:1px solid #f5c4b3; border-radius:10px; padding:10px 14px; display:flex; align-items:flex-start; gap:10px; font-size:13px; color:#7a5a52; line-height:1.5; }
+.rec-icon { font-size:15px; flex-shrink:0; margin-top:1px; }
+.rec-item strong { color:#2c1a14; }
+
+.btn-replay { font-family:'Exo 2',sans-serif; font-size:15px; font-weight:800; background:transparent; color:#d84e2e; border:2px solid #d84e2e; padding:13px 40px; border-radius:50px; cursor:pointer; transition:all 0.2s; letter-spacing:0.05em; }
+.btn-replay:hover { background:#d84e2e; color:#fff; box-shadow:0 4px 20px rgba(216,78,46,0.3); }
+</style>
+</head>
+<body>
+
+<!-- --- INTRO --- -->
+<div id="screen-intro">
+  <div class="intro-eyebrow">Simulateur de risques — données ONISR 2022</div>
+  <h1 class="intro-h1">Décide <em>maintenant</em> 🛴</h1>
+  <p class="intro-sub">9 scénarios réels pour tous les âges. Une animation te plonge dans la situation. À toi de choisir — le simulateur révèle ce que ton cerveau n'a pas vu.</p>
+
+  <div class="onisr-band">
+    <div class="onisr-stat danger">
+      <div class="onisr-num">+240%</div>
+      <div class="onisr-lbl">de tués EDPm entre 2019 et 2022 en France</div>
+    </div>
+    <div class="onisr-stat warn">
+      <div class="onisr-num">87%</div>
+      <div class="onisr-lbl">des tués EDPm ne portaient pas de casque</div>
+    </div>
+    <div class="onisr-stat info">
+      <div class="onisr-num">37%</div>
+      <div class="onisr-lbl">des accidents EDPm mortels : aucun autre véhicule impliqué</div>
+    </div>
+  </div>
+
+  <div class="sc-preview">
+    <div class="sc-prev-item"><span class="sc-prev-num">01</span>Angle mort camion</div>
+    <div class="sc-prev-item"><span class="sc-prev-num">02</span>Nuit sans casque</div>
+    <div class="sc-prev-item"><span class="sc-prev-num">03</span>Téléphone & piste</div>
+    <div class="sc-prev-item"><span class="sc-prev-num">04</span>Sol mouillé</div>
+    <div class="sc-prev-item"><span class="sc-prev-num">05</span>Retour de soirée</div>
+    <div class="sc-prev-item"><span class="sc-prev-num">06</span>Enfant & trottinette 🧒</div>
+    <div class="sc-prev-item"><span class="sc-prev-num">07</span>Senior & piste cyclable 👴</div>
+    <div class="sc-prev-item"><span class="sc-prev-num">08</span>Actif — livraison rapide 🚴</div>
+    <div class="sc-prev-item"><span class="sc-prev-num">09</span>Famille — sortie à vélo 👨‍👩‍👧</div>
+  </div>
+
+  <button class="btn-go" onclick="startGame()">Démarrer →</button>
+  <div class="onisr-credit">Sources : ONISR – Bilan accidentalité EDPm 2022 / Webinaire Cerema 25/05/2023 · Fondation Michelin "Sous tous angles"</div>
+</div>
+
+<!-- --- ANIMATION --- -->
+<div id="screen-anim" style="display:none;flex-direction:column;">
+  <div class="anim-topbar">
+    <div class="anim-badge" id="anim-badge" style="color:var(--warn)">Scénario 1 / 5</div>
+    <div class="anim-timer-wrap">
+      <svg viewBox="0 0 48 48">
+        <circle class="anim-timer-track" cx="24" cy="24" r="20"/>
+        <circle class="anim-timer-fill" id="timer-circle" cx="24" cy="24" r="20"/>
+      </svg>
+      <div class="anim-timer-num" id="timer-num">8</div>
+    </div>
+  </div>
+  <div class="anim-scene">
+    <canvas class="anim-canvas" id="anim-canvas"></canvas>
+  </div>
+  <div class="anim-caption">
+    <div class="anim-caption-badge">⚡ Situation en cours</div>
+    <div class="anim-caption-text" id="anim-caption"></div>
+  </div>
+  <div class="anim-data-strip" id="anim-data-strip"></div>
+</div>
+
+<!-- --- QUESTION --- -->
+<div id="screen-question" style="display:none;flex-direction:column;">
+  <div class="q-topbar">
+    <div class="q-progress-dots" id="q-dots"></div>
+    <div class="q-score-live" id="q-score-live">0 pt</div>
+  </div>
+  <div class="q-minimap">
+    <canvas class="q-minimap-canvas" id="q-minimap-canvas"></canvas>
+    <div class="q-minimap-badge" id="q-minimap-badge">Vue de dessus</div>
+  </div>
+  <div class="q-question-wrap">
+    <div class="q-sc-label" id="q-sc-label"></div>
+    <div class="q-question-text" id="q-question-text"></div>
+  </div>
+  <div class="q-choices" id="q-choices"></div>
+  <div class="q-feedback" id="q-feedback">
+    <div class="fb-hd" id="fb-hd"></div>
+    <div class="fb-body" id="fb-body"></div>
+    <div class="fb-stat-row" id="fb-stats"></div>
+    <div class="fb-biais" id="fb-biais"></div>
+  </div>
+  <button class="btn-next-q" id="btn-next-q" onclick="nextScenario()">Scénario suivant →</button>
+</div>
+
+<!-- --- RÉSULTAT --- -->
+<div id="screen-result" style="display:none;">
+  <div class="res-badge" id="res-badge">🏆</div>
+  <div class="res-score" id="res-score"></div>
+  <div class="res-sous">points sur 900</div>
+  <p class="res-msg" id="res-msg"></p>
+  <div class="res-stats" id="res-stats"></div>
+  <div class="res-recap" id="res-recap"></div>
+  <button class="btn-replay" onclick="restartGame()">Rejouer 🔄</button>
+</div>
+
+
+
+
+<script charset="utf-8">
+/* ---
+   DONNÉES SCÉNARIOS  -  ancrées ONISR + "Sous tous angles"
+--- */
+const SCENARIOS = [
+
+  /* --- 1 : ANGLE MORT CAMION (Fondation Michelin) --- */
+  {
+    id: 1,
+    titre: "Angle mort  -  Carrefour avec camion",
+    animDuration: 9,
+    animType: "camion_feu",
+    caption: "Léa arrive à vélo derrière un camion. Le feu passe au vert. Le camion met son clignotant droit et se décale légèrement à gauche pour amorcer son virage.",
+    dataPills: [
+      { label:"Vitesse", val:"~12 km/h" },
+      { label:"Visibilité du conducteur camion", val:"0 %"},
+      { label:"Zone", val:"Agglomération" }
+    ],
+    question: "Le camion se décale à gauche  -  un espace s'ouvre à droite entre lui et le trottoir. Que fait Léa ?",
+    choix: [
+      { texte:"Elle profite de l'espace à droite pour se faufiler et dépasser le camion par la droite.", score:0, type:"risky" },
+      { texte:"Elle reste derrière le camion et attend qu'il termine sa manœuvre.", score:100, type:"safe" },
+      { texte:"Elle double par la gauche en profitant de la décélération du camion.", score:20, type:"neutral" }
+    ],
+    correct: 1,
+    fb_safe: {
+      hd:"✅ Bonne décision !",
+      body:"Rester derrière est la seule décision sûre. <strong>Dépasser un camion par la droite est interdit et extrêmement dangereux</strong>  -  le conducteur ne peut pas voir Léa dans son angle mort droit. Le camion qui se décale à gauche ne libère pas une voie : il prend de l'élan pour tourner à droite.",
+      stats:["Dépasser par la droite = interdit (Code de la route)","85% des tués EDPm : en agglomération (ONISR)"],
+      biais:"Biais de l'opportunité : notre cerveau voit l'espace libre et l'interprète comme une invitation à avancer  -  sans évaluer le risque invisible (angle mort)."
+    },
+    fb_ko: {
+      hd:"❌ Décision fatale !",
+      body:"L'espace à droite est un <strong>piège cognitif classique</strong>. Le conducteur du camion voit dans son rétroviseur droit une zone limitée. Léa à vélo ou EDPM est totalement invisible. Quand le camion tourne à droite, il n'y a aucune issue.",
+      stats:["Angle mort droit camion : invisible depuis 0 m","Source : Fondation Michelin - Sous tous angles","ONISR : 59% des tués EDPm impliquent un véhicule motorisé"],
+      biais:"Biais de l'opportunité : l'espace libre attire le mouvement avant que le cerveau évalue le danger réel."
+    }
+  },
+
+  /* --- 2 : NUIT SANS CASQUE TROTTOIR --- */
+  {
+    id: 2,
+    titre: "Nuit  -  Sans casque  -  Trottoir",
+    animDuration: 8,
+    animType: "nuit_casque",
+    caption: "Tom rentre chez lui en trottinette à 22h. Il n'a pas son casque. La chaussée est encombrée, il monte sur le trottoir. Un chien en laisse traverse soudainement.",
+    dataPills: [
+      { label:"Heure", val:"22h" },
+      { label:"Casque", val:"❌ absent" },
+      { label:"Vitesse", val:"18 km/h" }
+    ],
+    question: "Tom est sur le trottoir à 18 km/h sans casque. Un chien traverse. Que se passe-t-il si Tom freine brusquement et chute ?",
+    choix: [
+      { texte:"Peu de choses  -  il va doucement et le sol est lisse.", score:0, type:"risky" },
+      { texte:"Sans casque, un choc crânien même à basse vitesse peut causer des séquelles graves.", score:100, type:"safe" },
+      { texte:"Il risque surtout de se blesser aux mains en se rattrapant.", score:30, type:"neutral" }
+    ],
+    correct: 1,
+    fb_safe: {
+      hd:"✅ Bonne analyse !",
+      body:"À 18 km/h, une chute sur bitume projette la tête en premier  -  c'est le réflexe naturel. <strong>87 % des tués EDPm ne portaient pas de casque</strong> (ONISR 2022). La tête et la face sont les zones les plus touchées chez les utilisateurs d'EDPm (15 % et 21 %, contre 11 % et 15 % pour les cyclistes).",
+      stats:["87% des tués EDPm sans casque (ONISR 2022)","Tête + face : 36% des lésions EDPm (Registre du Rhône)","61% des décès EDPm : entre 19h et 7h (ONISR)"],
+      biais:"Biais d'optimisme : 'ça n'arrive qu'aux autres, moi je sais faire du vélo.' Le cerveau sous-estime les risques sur les trajets courts et familiers."
+    },
+    fb_ko: {
+      hd:"⚠️ Mauvaise évaluation !",
+      body:"À 18 km/h, la vitesse d'impact lors d'une chute est suffisante pour causer un traumatisme crânien grave. <strong>Le trottoir est aussi interdit</strong>  -  deux infractions simultanées. Et la nuit sans équipement rétroréfléchissant, Tom est aussi invisible pour les voitures.",
+      stats:["87% des tués EDPm sans casque (ONISR 2022)","Tête = zone la + touchée en trottinette vs vélo","Trottoir interdit EDPm  -  Art. R412-43-3"],
+      biais:"Biais de la vitesse : 'je vais doucement' est une pensée récurrente avant les accidents  -  qui surviennent souvent à basse vitesse."
+    }
+  },
+
+  /* --- 3 : TÉLÉPHONE PISTE --- */
+  {
+    id: 3,
+    titre: "Téléphone en main  -  Piste cyclable",
+    animDuration: 8,
+    animType: "telephone_piste",
+    caption: "Sarah pédale sur une piste cyclable rectiligne et dégagée. Elle reçoit un message de l'école de ses enfants. Elle se dit : 'juste 3 secondes, la piste est droite et vide.'",
+    dataPills: [
+      { label:"Vitesse", val:"15 km/h" },
+      { label:"Distance parcourue en 3s", val:"12,5 m" },
+      { label:"Temps de réaction sous distraction", val:"x2" }
+    ],
+    question: "Sarah regarde son téléphone 3 secondes. Un cycliste ralentit brusquement à 10 m devant. Peut-elle éviter la collision ?",
+    choix: [
+      { texte:"Oui  -  10 mètres c'est largement suffisant pour freiner.", score:20, type:"neutral" },
+      { texte:"Non  -  elle a parcouru 12,5 m sans regarder et son temps de réaction est déjà doublé.", score:100, type:"safe" },
+      { texte:"Ça dépend de la qualité de ses freins.", score:0, type:"risky" }
+    ],
+    correct: 1,
+    fb_safe: {
+      hd:"✅ Analyse juste !",
+      body:"À 15 km/h, 3 secondes = <strong>12,5 mètres parcourus sans regarder</strong>. Le cycliste est à 10 m quand elle lève les yeux  -  elle est déjà trop proche pour freiner. Et sous distraction, le temps de réaction double (IFSTTAR/Gustave Eiffel) : même avec de bons freins, la physique ne pardonne pas.",
+      stats:["12,5 m parcourus en 3s à 15 km/h","Temps de réaction x2 sous distraction (IFSTTAR)","Amende 135 € téléphone en main - Art. R412-6-1"],
+      biais:"Biais du multitâche : le cerveau est convaincu de pouvoir faire deux choses à la fois. En réalité, il alterne et rate des éléments critiques à chaque alternance."
+    },
+    fb_ko: {
+      hd:"❌ Surestimation du contrôle !",
+      body:"<strong>'10 m c'est suffisant'</strong> est vrai si on regarde la route. Mais Sarah a parcouru 12,5 m sans regarder. Elle est déjà à -2,5 m derrière le cycliste quand elle lève les yeux. Ses freins ne peuvent rien faire contre la physique.",
+      stats:["12,5 m = distance parcourue sans voir en 3s","Réaction sous distraction : +0,5s minimum","= +2 m supplémentaires avant même d'appuyer"],
+      biais:"Biais du multitâche ET biais de confiance : 'je gère' + 'j'ai le temps'. Les deux ensemble créent un angle mort cognitif."
+    }
+  },
+
+  /* --- 4 : SOL MOUILLÉ FREINAGE --- */
+  {
+    id: 4,
+    titre: "Sol mouillé  -  Distance de freinage",
+    animDuration: 9,
+    animType: "sol_mouille",
+    caption: "Après la pluie. Karim roule à 20 km/h. Il voit un enfant qui traverse à 12 mètres. Il freine immédiatement  -  comme d'habitude.",
+    dataPills: [
+      { label:"Vitesse", val:"20 km/h" },
+      { label:"Distance de freinage (sec)", val:"5-6 m" },
+      { label:"Distance de freinage (mouillé)", val:"+40 à 50%" }
+    ],
+    question: "Karim freine à fond sur sol mouillé à 20 km/h, l'enfant est à 12 m. Va-t-il s'arrêter à temps ?",
+    choix: [
+      { texte:"Oui  -  12 m c'est largement suffisant même sur sol mouillé.", score:0, type:"risky" },
+      { texte:"De justesse, voire non  -  sol mouillé = 8-9 m minimum, sans compter le temps de réaction.", score:100, type:"safe" },
+      { texte:"Oui  -  la trottinette a des bons freins à disque.", score:20, type:"neutral" }
+    ],
+    correct: 1,
+    fb_safe: {
+      hd:"✅ Bonne évaluation !",
+      body:"Par temps sec à 20 km/h : freinage ≈ 5-6 m. Sur sol mouillé : +40 à 50 % = <strong>7,5 à 9 mètres</strong>. Plus le temps de réaction (~0,8s = 4,4 m supplémentaires). Total : 11,5 à 13 m. L'enfant à 12 m, c'est la limite absolue  -  et Karim ne s'arrêtera pas forcément à temps.",
+      stats:["Sol mouillé = +40 à 50% distance de freinage (CEREMA)","Temps de réaction : 0,8s = 4,4 m à 20 km/h","Petites roues EDPM : encore plus sensibles que vélo"],
+      biais:"Biais de persistance : le cerveau mémorise les freinages par temps sec et applique le même geste. Il n'intègre pas automatiquement le changement de conditions."
+    },
+    fb_ko: {
+      hd:"⚠️ Sous-estimation du risque physique !",
+      body:"Les petites roues des EDPm sont particulièrement sensibles au sol mouillé. <strong>12 m semble suffisant  -  mais avec le temps de réaction ET le sol mouillé, c'est insuffisant.</strong> Le seul réflexe efficace : anticiper et réduire la vitesse AVANT de voir l'obstacle.",
+      stats:["CEREMA : petites roues EDPM très sensibles sol glissant","Distance totale d'arrêt : réaction + freinage","Anticiper = la seule vraie protection"],
+      biais:"Biais de contrôle illusoire : la confiance dans les freins ne change pas la physique des surfaces."
+    }
+  },
+
+  /* --- 5 : ALCOOL NUIT --- */
+  {
+    id: 5,
+    titre: "Retour de soirée  -  Alcool + nuit",
+    animDuration: 8,
+    animType: "alcool_nuit",
+    caption: "Fin de soirée, 23h30. Alex a bu 2 verres. Il envisage de rentrer en trottinette  -  'c'est plus sûr qu'en voiture, et c'est pas loin.'",
+    dataPills: [
+      { label:"Alcoolémie estimée", val:"~0.5 g/l" },
+      { label:"Heure", val:"23h30" },
+      { label:"Distance", val:"1,5 km" }
+    ],
+    question: "Alex se dit : 'La trottinette c'est pas comme la voiture, c'est moins dangereux.' Cette pensée est-elle juste ?",
+    choix: [
+      { texte:"Oui  -  à faible vitesse, l'alcool a peu d'effet sur l'équilibre d'une trottinette.", score:0, type:"risky" },
+      { texte:"Non  -  l'alcool altère équilibre, réflexes ET jugement. Les EDPm sont soumis aux mêmes règles que les vélos.", score:100, type:"safe" },
+      { texte:"Partiellement  -  c'est moins grave qu'en voiture mais il faut quand même faire attention.", score:40, type:"neutral" }
+    ],
+    correct: 1,
+    fb_safe: {
+      hd:"✅ Analyse correcte !",
+      body:"<strong>41 % des tués EDPm dont le taux d'alcoolémie était connu étaient positifs</strong> (ONISR 2019-2021). Et 10 d'entre eux sur 11 ont été tués entre 19h et 7h. L'alcool altère précisément les fonctions dont dépend la conduite d'un EDPm : équilibre, vision périphérique, temps de réaction, jugement des distances.",
+      stats:["41% des tués EDPm positifs à l'alcool (ONISR)","10/11 cas alcool+EDPm : entre 19h et 7h","Même réglementation alcool que vélo - Art. R234-1"],
+      biais:"Biais de comparaison risquée : comparer EDPM à voiture ('c'est moins dangereux') au lieu d'évaluer le risque réel propre à l'EDPM."
+    },
+    fb_ko: {
+      hd:"❌ Raisonnement dangereux !",
+      body:"<strong>'C'est pas comme la voiture'</strong> est le raisonnement qui précède de nombreux accidents. L'alcool ne fait pas de distinction entre les modes de transport  -  il altère le cerveau. Et un EDPm à faible vitesse instable, sans casque, la nuit, avec des réflexes ralentis : c'est une combinaison très accidentogène.",
+      stats:["41% des tués EDPm positifs alcool (ONISR 2019-2021)","61% des décès : entre 19h et 7h","87% sans casque  -  la nuit sans équipement = risque maximal"],
+      biais:"Biais de comparaison + biais d'optimisme : 'c'est moins grave' + 'ça n'arrivera pas'. Les deux ensemble désactivent le jugement de risque."
+    }
+  }
+
+  /* --- 6 : ENFANT  -  TROTTINETTE TROP GRANDE --- */
+  {
+    id: 6,
+    titre: "Scénario 6  -  L'enfant et la trottinette de grande personne",
+    animDuration: 8,
+    animType: "enfant_trot",
+    caption: "Noé, 9 ans, emprunte la trottinette électrique de son grand frère (bridée à 25 km/h). Il roule dans le parc sur une allée. Une poussette traverse soudainement.",
+    dataPills: [
+      { label:"Âge de Noé", val:"9 ans" },
+      { label:"Âge légal minimum", val:"12 ans" },
+      { label:"Vitesse", val:"~14 km/h" }
+    ],
+    question: "Noé est en dessous de l'âge légal et sur un engin trop puissant. Que doit faire son grand frère quand il voit ça ?",
+    choix: [
+      { texte:"Rien  -  dans un parc c'est autorisé, et Noé se débrouille bien.", score:0, type:"risky" },
+      { texte:"Reprendre la trottinette : Noé a moins de 12 ans, l'engin est interdit sur la voie publique pour lui.", score:100, type:"safe" },
+      { texte:"Laisser faire mais rester à côté pour surveiller.", score:25, type:"neutral" }
+    ],
+    correct: 1,
+    fb_safe: {
+      hd:"✅ Bonne décision !",
+      body:"L'âge minimum légal est <strong>12 ans</strong> pour circuler en EDPm sur voie publique. Un parc accessible au public est considéré comme voie ouverte à la circulation. De plus, les petits bras de Noé n'ont pas la force musculaire nécessaire pour maintenir l'équilibre en cas de freinage d'urgence  -  les études de biomécanique montrent que la capacité de réaction et l'équilibre dynamique ne sont pas matures avant 10-12 ans.",
+      stats:["Âge minimum légal EDPm : 12 ans (Décret 2019-1082)","Capacité d'équilibre dynamique : mature ~10-12 ans (études biomot.)","Freinage d'urgence : force insuffisante < 10 ans"],
+      biais:"Biais de familiarité : 'il se débrouille bien' = jugement basé sur une observation courte, sans anticiper l'obstacle imprévu."
+    },
+    fb_ko: {
+      hd:"⚠️ Risque sous-estimé !",
+      body:"Un parc public est une voie accessible  -  les règles s'appliquent. Mais au-delà de la règle, <strong>la physiologie de Noé ne lui permet pas de gérer un obstacle imprévu à 14 km/h</strong>. Son temps de réaction est plus long, sa force de freinage insuffisante, son centre de gravité mal adapté à la hauteur du guidon.",
+      stats:["Art. Décret 2019-1082 : 12 ans minimum voie publique","Chutes enfants EDPm : 2x plus fréquentes que chez l'adulte","Zone tête = la + touchée chez les moins de 15 ans"],
+      biais:"Biais d'optimisme parental/familial : on sous-estime les risques pour les enfants qu'on connaît bien."
+    }
+  },
+
+  /* --- 7 : SENIOR  -  PISTE CYCLABLE --- */
+  {
+    id: 7,
+    titre: "Scénario 7  -  La piste cyclable et le senior",
+    animDuration: 9,
+    animType: "senior_piste",
+    caption: "Mireille, 72 ans, se promène à pied sur ce qu'elle croit être un trottoir partagé. En réalité c'est une piste cyclable bidirectionnelle. Elle marche au milieu, sans regarder derrière elle.",
+    dataPills: [
+      { label:"Âge de Mireille", val:"72 ans" },
+      { label:"Marquage au sol", val:"Non vu" },
+      { label:"Vélos approchant", val:"~20 km/h" }
+    ],
+    question: "Mireille marche sur la piste cyclable. Un cycliste arrive derrière à 20 km/h et sonne. Que doit-il faire ?",
+    choix: [
+      { texte:"Slalomer rapidement autour d'elle sans ralentir  -  la sonnette suffit à l'avertir.", score:0, type:"risky" },
+      { texte:"Réduire fortement la vitesse, sonner à nouveau, et ne dépasser qu'une fois sûr que Mireille a réagi.", score:100, type:"safe" },
+      { texte:"Freiner brusquement et s'arrêter  -  c'est à lui de céder.", score:30, type:"neutral" }
+    ],
+    correct: 1,
+    fb_safe: {
+      hd:"✅ Bonne décision !",
+      body:"Les personnes âgées ont un <strong>temps de réaction plus long</strong> (jusqu'à 2x celui d'un adulte jeune) et peuvent avoir des difficultés à localiser d'où vient le son. Sur une piste cyclable, le cycliste a la priorité  -  mais la priorité ne dispense pas de la prudence. La règle d'or : adapter sa vitesse à la présence de piétons vulnérables.",
+      stats:["Temps de réaction 70 ans+ : 0.7-0.9s vs 0.4s jeune adulte","Piétons de 65 ans+ : 20% des tués en agglo (ONISR)","Seniors : catégorie la plus touchée par les chocs inattendus"],
+      biais:"Biais de priorité : 'j'ai la priorité donc je passe'  -  la priorité est un droit, pas une garantie physique."
+    },
+    fb_ko: {
+      hd:"⚠️ Mauvais réflexe !",
+      body:"Slalomer à 20 km/h autour d'une personne âgée qui n'a pas réagi, c'est jouer avec une marge d'erreur nulle. <strong>Si Mireille fait un pas de côté au moment du dépassement, le choc est inévitable.</strong> Pour les seniors, un choc même léger à vélo peut causer des fractures graves (ostéoporose).",
+      stats:["Fractures sur chute légère : risque x4 après 70 ans","1 chute = première cause d'hospitalisation chez les 65+ ans","Collision vélo/piéton âgé : séquelles dans 60% des cas"],
+      biais:"Biais d'efficacité : valoriser la vitesse et fluidité du trajet au détriment de la sécurité d'autrui."
+    }
+  },
+
+  /* --- 8 : ACTIF  -  LIVRAISON EN RETARD --- */
+  {
+    id: 8,
+    titre: "Scénario 8  -  L'actif en retard pour une livraison",
+    animDuration: 8,
+    animType: "actif_livraison",
+    caption: "Karim, 34 ans, livreur à vélo cargo, est en retard. Son GPS lui indique de passer par une rue à sens interdit pour les véhicules, mais qui semble libre. Il hésite.",
+    dataPills: [
+      { label:"Retard estimé", val:"8 min" },
+      { label:"Rue", val:"Sens interdit véhicules" },
+      { label:"Vélos", val:"Autorisés ? Pas sûr" }
+    ],
+    question: "Karim veut gagner du temps par la rue sens interdit. Que risque-t-il vraiment ?",
+    choix: [
+      { texte:"Rien  -  les vélos sont autorisés dans tous les sens interdits en France.", score:20, type:"neutral" },
+      { texte:"Une amende et surtout un risque d'accident face à un véhicule sortant : le sens interdit n'est pas toujours autorisé aux vélos.", score:100, type:"safe" },
+      { texte:"Juste une amende de principe  -  le risque d'accident est négligeable.", score:0, type:"risky" }
+    ],
+    correct: 1,
+    fb_safe: {
+      hd:"✅ Bonne analyse !",
+      body:"Le <strong>double sens cyclable</strong> existe dans les zones 30 et zones de rencontre, mais il doit être signalé par un panneau spécifique. Sans panneau, le sens interdit s'applique aussi aux vélos. Karim risque une amende ET une collision frontale avec un véhicule sortant d'un garage ou d'une rue transversale  -  qui ne s'attend pas à voir quelqu'un venir en face.",
+      stats:["Double sens cyclable : obligatoire en zone 30 si signalisé","Sans panneau spécifique : sens interdit s'applique aux vélos","Collision frontale dans sens interdit : risque mortel élevé"],
+      biais:"Biais du raccourci : le gain de temps perçu (8 min) est sous-estimé vs le risque réel. Le cerveau valorise le gain immédiat."
+    },
+    fb_ko: {
+      hd:"❌ Fausse certitude !",
+      body:"Les double-sens cyclables ne sont <strong>pas automatiques</strong>  -  ils doivent être signalés. Et même quand ils sont autorisés, la prudence reste de mise dans une rue où les voitures ne s'attendent pas à croiser un vélo en face. 8 minutes de retard valent-elles une collision frontale ?",
+      stats:["Double sens cyclable : signalisation obligatoire (Art. R110-2)","Vélos en sens interdit non signalisé : amende 35€","+ risque collision frontale sous-estimé"],
+      biais:"Biais d'optimisme + biais d'autorisation : 'les vélos ont des droits' → 'donc je peux' sans vérifier."
+    }
+  },
+
+  /* --- 9 : FAMILLE  -  SORTIE À VÉLO --- */
+  {
+    id: 9,
+    titre: "Scénario 9  -  La sortie vélo en famille",
+    animDuration: 9,
+    animType: "famille_velo",
+    caption: "Julie et Marc partent en balade avec leurs deux enfants (6 et 9 ans). Les enfants roulent devant sur la piste. Le plus jeune, Léo (6 ans), s'écarte soudainement sur la chaussée pour éviter une branche.",
+    dataPills: [
+      { label:"Âge Léo", val:"6 ans" },
+      { label:"Casque", val:"✅ porté" },
+      { label:"Voiture derrière", val:"~30 km/h" }
+    ],
+    question: "Léo s'écarte sur la chaussée. Julie est derrière. Quelle aurait été la bonne organisation pour prévenir ça ?",
+    choix: [
+      { texte:"Laisser les enfants devant  -  ils voient mieux les obstacles et réagissent vite.", score:0, type:"risky" },
+      { texte:"Adulte devant, adulte en serre-file derrière les enfants  -  et enfants encadrés entre les deux.", score:100, type:"safe" },
+      { texte:"Adulte derrière seulement  -  pour surveiller et intervenir si nécessaire.", score:30, type:"neutral" }
+    ],
+    correct: 1,
+    fb_safe: {
+      hd:"✅ Bonne organisation !",
+      body:"La <strong>formation en sandwich</strong> (adulte devant + adulte derrière) est la recommandation universelle pour les sorties vélo en famille. L'adulte de tête guide le trajet, gère les obstacles et les traversées. L'adulte en serre-file est visible des voitures derrière, protège les enfants et peut intervenir si l'un d'eux dévie. Les enfants de moins de 8 ans ne peuvent pas anticiper les véhicules  -  leur champ visuel périphérique est encore limité.",
+      stats:["Champ visuel périphérique enfant < 8 ans : 70% de celui d'un adulte","FFCT : formation 'sandwich' recommandée famille","Enfants 0-13 ans : 2e groupe d'âge le + accidenté à vélo (ONISR)"],
+      biais:"Biais de confiance en l'enfant : 'il fait du vélo depuis 2 ans, il gère'  -  la compétence technique ne compense pas le manque de maturité perceptive."
+    },
+    fb_ko: {
+      hd:"⚠️ Organisation risquée !",
+      body:"Les enfants devant sans adulte en tête, c'est leur confier des décisions (traverser, s'arrêter, réagir à un obstacle) pour lesquelles leur cerveau n'est pas encore équipé. <strong>La perception des vitesses et distances des véhicules n'est mature qu'autour de 10-12 ans.</strong> Léo a bien réagi à la branche  -  mais il n'a pas vu la voiture.",
+      stats:["Perception vitesse véhicule : mature ~10-12 ans (neuropsychologie)","Enfants vélo : 1er réflexe = écart latéral sans vérifier","Casque obligatoire -12 ans : réduit TC graves de 63% (OMS)"],
+      biais:"Biais de compétence : confondre la maîtrise du vélo (motricité) avec la gestion du trafic (cognition)."
+    }
+  }
+
+];
+
+/* ---
+   ÉTAT GLOBAL
+--- */
+let currentIdx = 0, totalScore = 0, answered = false, responses = [];
+let animTimer = null, animFrame = null, animT = 0;
+
+/* ---
+   NAVIGATION
+--- */
+function showScreen(id) {
+  var screens = ['screen-intro','screen-anim','screen-question','screen-result'];
+  for (var i=0; i<screens.length; i++) {
+    var el = document.getElementById(screens[i]);
+    if (el) {
+      el.style.display = 'none';
+      el.style.flexDirection = 'column';
+    }
+  }
+  var target = document.getElementById(id);
+  if (target) {
+    target.style.display = 'flex';
+    target.style.flexDirection = 'column';
+  }
+}
+
+function startGame() {
+  try {
+    alert('Démarrage en cours...');
+    currentIdx = 0; totalScore = 0; answered = false; responses = [];
+    alert('showScreen...');
+    showScreen('screen-anim');
+    alert('loadAnimation...');
+    loadAnimation();
+    alert('OK!');
+  } catch(e) {
+    alert('ERREUR: ' + e.message + ' | ' + e.stack);
+  }
+}
+
+function restartGame() { startGame(); }
+
+/* ---
+   ANIMATIONS HTML5
+--- */
+function loadAnimation() {
+  const sc = SCENARIOS[currentIdx];
+  // Topbar
+  document.getElementById('anim-badge').textContent = `Scénario ${currentIdx+1} / ${SCENARIOS.length}`;
+  document.getElementById('anim-caption').textContent = sc.caption;
+
+  // Pills
+  const strip = document.getElementById('anim-data-strip');
+  strip.innerHTML = sc.dataPills.map(p => `<div class="anim-data-pill"><span>${p.label}</span><span class="pill-val">${p.val}</span></div>`).join('');
+
+  // Canvas
+  const canvas = document.getElementById('anim-canvas');
+  const container = canvas.parentElement;
+  canvas.width = Math.max(container.offsetWidth, 300) || 400;
+  canvas.height = Math.max(container.offsetHeight, 280) || 340;
+
+  // Timer
+  animT = 0;
+  let countdown = sc.animDuration;
+  document.getElementById('timer-num').textContent = countdown;
+  const circle = document.getElementById('timer-circle');
+  circle.style.animation = 'none';
+  circle.style.strokeDashoffset = '0';
+  void circle.offsetWidth;
+  circle.style.transition = `stroke-dashoffset ${sc.animDuration}s linear`;
+  setTimeout(() => { circle.style.strokeDashoffset = '283'; }, 50);
+
+  clearInterval(animTimer);
+  animTimer = setInterval(() => {
+    countdown--;
+    document.getElementById('timer-num').textContent = countdown;
+    if (countdown <= 0) {
+      clearInterval(animTimer);
+      cancelAnimationFrame(animFrame);
+      transitionToQuestion();
+    }
+  }, 1000);
+
+  // Lancer l'animation
+  const ctx = canvas.getContext('2d');
+  const startTime = performance.now();
+
+  function tick(now) {
+    animT = (now - startTime) / 1000;
+    drawAnimation(ctx, sc.animType, canvas.width, canvas.height, animT);
+    animFrame = requestAnimationFrame(tick);
+  }
+  animFrame = requestAnimationFrame(tick);
+}
+
+/* --- Fonctions de dessin --- */
+function drawAnimation(ctx, type, W, H, t) {
+  ctx.clearRect(0, 0, W, H);
+  const fn = animFunctions[type];
+  if (fn) fn(ctx, W, H, t);
+}
+
+/* --- Mini-trottinette dessinée --- */
+function drawTrot(ctx, x, y, color, scale=1) {
+  ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+  ctx.fillStyle='#111'; ctx.strokeStyle='#333'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(-20,28,9,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(20,28,9,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=color; ctx.fillRect(-23,16,46,6);
+  ctx.save(); ctx.translate(0,16); ctx.rotate(-0.12);
+  ctx.fillStyle=color; ctx.fillRect(-4,0,8,-38);
+  ctx.restore();
+  ctx.fillStyle=color; ctx.fillRect(-18,-22,36,5);
+  ctx.restore();
+}
+/* --- Vélo simple dessiné --- */
+function drawVelo(ctx, x, y, color, adulte, scale=1) {
+  ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+  const sz = adulte ? 1 : 0.85;
+  ctx.strokeStyle=color; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(-16,20,10,0,Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(16,20,10,0,Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-6,20); ctx.lineTo(0,2); ctx.lineTo(16,20); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,2); ctx.lineTo(-16,20); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,2); ctx.lineTo(2,-10); ctx.lineTo(-6,-10); ctx.stroke();
+  // Guidon
+  ctx.beginPath(); ctx.moveTo(-10,-12); ctx.lineTo(10,-12); ctx.stroke();
+  // Corps
+  ctx.fillStyle=color;
+  ctx.beginPath(); ctx.arc(2,-16,adulte?8:6,0,Math.PI*2); ctx.fill();
+  ctx.fillRect(-4,-16,8,adulte?16:14);
+  ctx.restore();
+}
+
+const animFunctions = {
+
+  /* Scène 1 : Angle mort camion au carrefour */
+  camion_feu: (ctx, W, H, t) => {
+    // Fond route
+    ctx.fillStyle = '#eee8e4'; ctx.fillRect(0, 0, W, H);
+    // Chaussée
+    ctx.fillStyle = '#d8ccc8'; ctx.fillRect(0, H*0.3, W, H*0.7);
+    // Lignes route
+    ctx.setLineDash([20,15]); ctx.strokeStyle = 'rgba(180,140,130,0.5)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, H*0.6); ctx.lineTo(W, H*0.6); ctx.stroke();
+    ctx.setLineDash([]);
+    // Trottoir
+    ctx.fillStyle = '#c8bab4'; ctx.fillRect(0, H*0.25, W, H*0.07);
+    ctx.fillStyle = '#a89088'; ctx.fillRect(0, H*0.25, W, 3);
+
+    // FEU TRICOLORE
+    const feuX = W*0.62, feuY = H*0.05;
+    ctx.fillStyle = '#aaa'; ctx.fillRect(feuX-8, feuY, 16, 50);
+    // Rouge passe au vert selon t
+    const isVert = t > 3;
+    ctx.beginPath(); ctx.arc(feuX, feuY+10, 7, 0, Math.PI*2);
+    ctx.fillStyle = isVert ? '#331100' : '#ff3322'; ctx.fill();
+    ctx.beginPath(); ctx.arc(feuX, feuY+28, 7, 0, Math.PI*2);
+    ctx.fillStyle = isVert ? '#00cc44' : '#113300'; ctx.fill();
+    if (isVert) {
+      ctx.beginPath(); ctx.arc(feuX, feuY+28, 12, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(0,200,60,0.2)'; ctx.fill();
+    }
+
+    // CAMION  -  avance légèrement
+    const camX = Math.min(W*0.25 + t*8, W*0.38);
+    const camY = H*0.32;
+    const camW = 120, camH = 70;
+    // Carrosserie
+    ctx.fillStyle = '#3a5a8a'; ctx.fillRect(camX, camY, camW, camH);
+    // Cabine
+    ctx.fillStyle = '#4a7aaa'; ctx.fillRect(camX+camW-40, camY-20, 40, camH+10);
+    ctx.fillStyle = '#88aacc'; ctx.fillRect(camX+camW-35, camY-15, 30, 20);
+    // Roues
+    ctx.fillStyle = '#111';
+    [[camX+15, camY+camH],[camX+camW-25, camY+camH]].forEach(([wx,wy]) => {
+      ctx.beginPath(); ctx.arc(wx, wy+8, 10, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(wx, wy+8, 5, 0, Math.PI*2); ctx.fillStyle='#333'; ctx.fill(); ctx.fillStyle='#111';
+    });
+    // Clignotant droit qui clignote après le feu vert
+    if (isVert && Math.floor(t*3)%2===0) {
+      ctx.fillStyle = '#ff8800';
+      ctx.beginPath(); ctx.arc(camX+camW-5, camY+camH-15, 5, 0, Math.PI*2); ctx.fill();
+    }
+    // ZONE ANGLE MORT  -  hachures
+    if (t > 3.5) {
+      ctx.save();
+      ctx.globalAlpha = 0.3 + Math.sin(t*3)*0.1;
+      ctx.fillStyle = '#ff3d57';
+      ctx.beginPath();
+      ctx.moveTo(camX+camW, camY+camH);
+      ctx.lineTo(camX+camW+70, camY+camH+40);
+      ctx.lineTo(camX+camW, camY+camH+40);
+      ctx.closePath(); ctx.fill();
+      ctx.globalAlpha=0.8;
+      ctx.fillStyle='#ff3d57';
+      ctx.font='bold 11px Exo 2, sans-serif';
+      ctx.fillText('⚠ ANGLE MORT', camX+camW-20, camY+camH+55);
+      ctx.restore();
+    }
+    // TROTTINETTE  -  approche
+    const trotX = Math.min(W*0.05 + t*18, camX+camW-30);
+    const trotY = camY+camH-8;
+    drawTrot(ctx, trotX, trotY, '#00e5a0', 0.8);
+  },
+
+  /* Scène 2 : Nuit trottoir sans casque */
+  nuit_casque: (ctx, W, H, t) => {
+    // Ciel nuit
+    const sky = ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0,'#d4e8f5'); sky.addColorStop(1,'#a8cce4');
+    ctx.fillStyle = sky; ctx.fillRect(0,0,W,H);
+    // Étoiles
+    const stars = [[50,30],[120,15],[200,45],[300,20],[380,35],[440,12],[520,50],[580,25],[620,40]];
+    stars.forEach(([sx,sy]) => {
+      ctx.beginPath(); ctx.arc(sx,sy,1.5,0,Math.PI*2);
+      ctx.fillStyle = `rgba(26,111,168,${0.2+Math.sin(t+sx)*0.1})`; ctx.fill();
+    });
+    // Route
+    ctx.fillStyle='#c8d8e8'; ctx.fillRect(0,H*0.55,W,H*0.45);
+    // Trottoir surélevé
+    ctx.fillStyle='#d8e4ec'; ctx.fillRect(0,H*0.48,W,H*0.1);
+    ctx.fillStyle='#b0c4d4'; ctx.fillRect(0,H*0.48,W,3);
+    // Lampadaire
+    ctx.fillStyle='#8090a0'; ctx.fillRect(W*0.72,H*0.05,5,H*0.45);
+    ctx.beginPath(); ctx.arc(W*0.724,H*0.05,6,0,Math.PI*2);
+    ctx.fillStyle='#ffe4a0'; ctx.fill();
+    const halo = ctx.createRadialGradient(W*0.724,H*0.05,0,W*0.724,H*0.05,120);
+    halo.addColorStop(0,'rgba(255,220,120,0.1)'); halo.addColorStop(1,'transparent');
+    ctx.fillStyle=halo; ctx.fillRect(0,0,W,H);
+
+    // Chien surgit (après t=4)
+    if (t > 4) {
+      const dogT = Math.min((t-4)/2, 1);
+      const dogX = W*0.55 + dogT*W*0.1;
+      const dogY = H*0.46;
+      ctx.fillStyle='#8a6a40';
+      ctx.fillRect(dogX,dogY+4,20,10);
+      ctx.beginPath(); ctx.arc(dogX+20,dogY+6,6,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='rgba(80,100,120,0.7)'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(dogX+10,dogY+14); ctx.lineTo(dogX+10,dogY+24); ctx.stroke();
+      // Laisse
+      ctx.strokeStyle='#90a0b0'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(dogX+5,dogY+10); ctx.lineTo(dogX-20,dogY+10); ctx.stroke();
+    }
+    // Trottinette avance
+    const trotX = Math.min(W*0.1+t*25, W*0.65);
+    drawTrot(ctx, trotX, H*0.42, '#ff3d57', 0.85);
+    // Croix casque (absent)
+    ctx.font='bold 16px Exo 2,sans-serif'; ctx.fillStyle='#ff3d57';
+    ctx.fillText('⛑️❌', trotX-10, H*0.32);
+    // Indication nuit
+    ctx.fillStyle='rgba(255,61,87,0.85)'; ctx.fillRect(10,H*0.1,170,24);
+    ctx.fillStyle='#fff'; ctx.font='bold 11px Barlow,sans-serif';
+    ctx.fillText('23:30 · Sans casque · Trottoir', 16, H*0.1+16);
+  },
+
+  /* Scène 3 : Téléphone piste */
+  telephone_piste: (ctx, W, H, t) => {
+    // Ciel
+    const sky = ctx.createLinearGradient(0,0,0,H*0.5);
+    sky.addColorStop(0,'#5ba0c8'); sky.addColorStop(1,'#8ec5e0');
+    ctx.fillStyle=sky; ctx.fillRect(0,0,W,H*0.5);
+    // Sol
+    ctx.fillStyle='#555'; ctx.fillRect(0,H*0.55,W,H*0.45);
+    // Piste cyclable
+    ctx.fillStyle='#8b1a1a'; ctx.fillRect(0,H*0.5,W,H*0.1);
+    ctx.setLineDash([18,14]); ctx.strokeStyle='rgba(255,255,255,0.3)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(0,H*0.55); ctx.lineTo(W,H*0.55); ctx.stroke();
+    ctx.setLineDash([]);
+    // Arbres
+    [80,220,360,500].forEach(tx => {
+      ctx.fillStyle='#4a7a2a'; ctx.beginPath(); ctx.arc(tx,H*0.3,18,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#5a3a20'; ctx.fillRect(tx-4,H*0.3+14,8,25);
+    });
+
+    // Cycliste devant  -  freine brusquement (après t=5)
+    const cyc1X = Math.max(W*0.65 - Math.max(0,t-5)*30, W*0.45);
+    ctx.fillStyle='#3d9eff';
+    ctx.fillRect(cyc1X-8,H*0.47,16,26);
+    ctx.beginPath(); ctx.arc(cyc1X,H*0.44,8,0,Math.PI*2); ctx.fillStyle='#2266cc'; ctx.fill();
+    // Roues vélo
+    [cyc1X-10, cyc1X+10].forEach(wx => {
+      ctx.beginPath(); ctx.arc(wx,H*0.73,7,0,Math.PI*2); ctx.strokeStyle='#2266cc'; ctx.lineWidth=2; ctx.stroke();
+    });
+    if (t > 5) {
+      ctx.fillStyle='#ff3d57'; ctx.font='bold 13px Barlow'; ctx.fillText('⚠ FREINE', cyc1X-25, H*0.38);
+    }
+
+    // SARAH en trottinette  -  avance
+    const sarahX = Math.min(W*0.05 + t*22, cyc1X-25);
+    drawTrot(ctx, sarahX, H*0.47, '#ffc300', 0.9);
+    // Téléphone visible (après t=2)
+    if (t > 2) {
+      ctx.fillStyle='rgba(255,60,80,0.9)';
+      ctx.roundRect ? ctx.roundRect(sarahX+5,H*0.3,15,24,3) : ctx.fillRect(sarahX+5,H*0.3,15,24);
+      ctx.fill();
+      ctx.fillStyle='#fff'; ctx.fillRect(sarahX+8,H*0.32,9,14);
+    }
+    // Distance parcourue sans voir
+    if (t > 2) {
+      const distParcourue = Math.min((t-2)*4.2, 12.5);
+      ctx.fillStyle='rgba(255,61,87,0.8)'; ctx.fillRect(8,H*0.08,200,22);
+      ctx.fillStyle='#fff'; ctx.font='bold 11px Barlow,sans-serif';
+      ctx.fillText(`Sans regarder : ${distParcourue.toFixed(1)} m / 12,5 m max`, 14, H*0.08+15);
+    }
+  },
+
+  /* Scène 4 : Sol mouillé */
+  sol_mouille: (ctx, W, H, t) => {
+    // Ciel plombé
+    const sky = ctx.createLinearGradient(0,0,0,H*0.5);
+    sky.addColorStop(0,'#b8c8d8'); sky.addColorStop(1,'#c8d8e4');
+    ctx.fillStyle=sky; ctx.fillRect(0,0,W,H*0.5);
+    // Pluie
+    ctx.strokeStyle='rgba(100,140,200,0.4)'; ctx.lineWidth=1;
+    for(let r=0;r<50;r++){
+      const rx=(r*73+t*80)%W, ry=(r*37+t*120)%H;
+      ctx.beginPath(); ctx.moveTo(rx,ry); ctx.lineTo(rx-3,ry+12); ctx.stroke();
+    }
+    // Route mouillée avec reflet
+    ctx.fillStyle='#c0d0e0'; ctx.fillRect(0,H*0.5,W,H*0.5);
+    const ref = ctx.createLinearGradient(0,H*0.5,0,H);
+    ref.addColorStop(0,'rgba(100,130,200,0.25)'); ref.addColorStop(1,'transparent');
+    ctx.fillStyle=ref; ctx.fillRect(0,H*0.5,W,H*0.5);
+    // Flaques
+    ctx.fillStyle='rgba(140,170,220,0.2)';
+    ctx.beginPath(); ctx.ellipse(W*0.3,H*0.8,45,11,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(W*0.65,H*0.75,60,10,0,0,Math.PI*2); ctx.fill();
+
+    // Enfant traverse (depuis t=3)
+    if (t > 1) {
+      const enfX = W*0.58;
+      const enfY = H*0.5 - Math.max(0,t-1)*8;
+      ctx.fillStyle='#ff6a6a';
+      ctx.beginPath(); ctx.arc(enfX,enfY-18,9,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#cc4444'; ctx.fillRect(enfX-7,enfY-9,14,22);
+      ctx.fillStyle='#ff3d57'; ctx.font='bold 11px Barlow'; ctx.fillText('⚠', enfX-5,enfY-32);
+    }
+
+    // KARIM freine (visible après t=4)
+    const karimX = Math.min(W*0.1+t*20, W*0.45);
+    drawTrot(ctx, karimX, H*0.45, '#00e5a0', 0.9);
+    // Indicateur freinage
+    if (t > 4) {
+      ctx.fillStyle='rgba(255,195,0,0.85)'; ctx.fillRect(8,H*0.08,230,22);
+      ctx.fillStyle='#000'; ctx.font='bold 11px Barlow,sans-serif';
+      ctx.fillText('STOP Freinage d\'urgence  -  sol mouillé !', 14, H*0.08+15);
+      // Indicateur distance
+      const distTrot = W*0.1+t*20;
+      const distEnf = W*0.58;
+      ctx.strokeStyle='rgba(255,195,0,0.6)'; ctx.lineWidth=1.5; ctx.setLineDash([5,5]);
+      ctx.beginPath(); ctx.moveTo(distTrot,H*0.62); ctx.lineTo(distEnf,H*0.62); ctx.stroke();
+      ctx.setLineDash([]);
+      const dist = Math.max(0,(distEnf-distTrot));
+      ctx.fillStyle='rgba(255,195,0,0.8)'; ctx.fillRect((distTrot+distEnf)/2-28,H*0.64,56,18);
+      ctx.fillStyle='#000'; ctx.font='bold 10px Exo 2';
+      ctx.fillText(`~${Math.round(dist/W*20)} m`, (distTrot+distEnf)/2-14,H*0.64+13);
+    }
+  },
+
+  /* Scène 5 : Alcool nuit */
+  alcool_nuit: (ctx, W, H, t) => {
+    const sky = ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0,'#8090c0'); sky.addColorStop(1,'#5060a0');
+    ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+    // Fenêtres immeuble
+    for(let fx=20;fx<W;fx+=60) for(let fy=20;fy<H*0.4;fy+=40){
+      ctx.fillStyle=Math.random()<0.4?'#ffe080':'#111';
+      ctx.fillRect(fx,fy,20,14);
+    }
+    // Route
+    ctx.fillStyle='#18181e'; ctx.fillRect(0,H*0.55,W,H*0.45);
+    ctx.setLineDash([18,14]); ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(0,H*0.75); ctx.lineTo(W,H*0.75); ctx.stroke();
+    ctx.setLineDash([]);
+    // Enseigne bar
+    ctx.fillStyle='rgba(255,100,50,0.8)';
+    ctx.fillRect(W*0.05,H*0.3,90,30);
+    ctx.fillStyle='#fff'; ctx.font='bold 12px Barlow'; ctx.fillText('BAR', W*0.07,H*0.3+20);
+
+    // Alex  -  trottinette en zigzag (effet alcool)
+    const zigzag = Math.sin(t*2.5)*18;
+    const alexX = Math.min(W*0.1+t*20, W*0.75);
+    drawTrot(ctx, alexX, H*0.48+zigzag, '#ff6a22', 0.9);
+    // Pas de casque
+    ctx.font='bold 14px Barlow'; ctx.fillText('⛑️❌', alexX-5, H*0.32+zigzag);
+    // Bulle alcool
+    ctx.fillStyle='rgba(255,106,34,0.15)'; ctx.strokeStyle='#ff6a22'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.ellipse(alexX,H*0.48+zigzag,40,40,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    // Heure
+    ctx.fillStyle='rgba(255,61,87,0.85)'; ctx.fillRect(8,H*0.08,200,22);
+    ctx.fillStyle='#fff'; ctx.font='bold 11px Barlow,sans-serif';
+    ctx.fillText('23:30 · ~0.5 g/l · Pas de casque', 14,H*0.08+15);
+    // Étoiles visuelles (effet alcool)
+    if (t > 2) {
+      ['★','✦','✧'].forEach((s,i) => {
+        const stX = alexX-20+Math.cos(t*2+i*2)*25;
+        const stY = H*0.38+zigzag+Math.sin(t*2+i*2)*10;
+        ctx.fillStyle='rgba(255,200,50,0.7)'; ctx.font='14px Barlow';
+        ctx.fillText(s, stX, stY);
+      });
+    }
+  }
+};
+
+
+/* ---
+   TRANSITION ANIM → QUESTION
+--- */
+function transitionToQuestion() {
+  cancelAnimationFrame(animFrame);
+  clearInterval(animTimer);
+  showScreen('screen-question');
+  renderQuestion();
+}
+
+/* ---
+   QUESTION
+--- */
+function renderQuestion() {
+  answered = false;
+  const sc = SCENARIOS[currentIdx];
+
+  // Dots
+  const dots = document.getElementById('q-dots');
+  dots.innerHTML = SCENARIOS.map((_,i) =>
+    `<div class="q-dot ${i<currentIdx?'done':i===currentIdx?'active':''}"></div>`
+  ).join('');
+  document.getElementById('q-score-live').textContent = `${totalScore} pts`;
+
+  // Minimap
+  const mc = document.getElementById('q-minimap-canvas');
+  mc.width = mc.parentElement.offsetWidth || 400;
+  mc.height = 160;
+  drawMinimap(mc.getContext('2d'), sc.animType, mc.width, 160);
+  document.getElementById('q-minimap-badge').textContent = labelMap[sc.animType] || 'Vue de dessus';
+
+  document.getElementById('q-sc-label').textContent = `Scénario ${currentIdx+1} / ${SCENARIOS.length}  -  ${sc.titre}`;
+  document.getElementById('q-question-text').textContent = sc.question;
+
+  const letters = ['A','B','C'];
+  document.getElementById('q-choices').innerHTML = sc.choix.map((c,i) =>
+    `<button class="q-choice" id="qc-${i}" onclick="answer(${i})">
+      <span class="ql">${letters[i]}</span>
+      <span>${c.texte}</span>
+    </button>`
+  ).join('');
+
+  document.getElementById('q-feedback').style.display = 'none';
+  document.getElementById('btn-next-q').style.display = 'none';
+  document.getElementById('btn-next-q').textContent = currentIdx === SCENARIOS.length-1 ? 'Voir mon bilan →' : 'Scénario suivant →';
+}
+
+  /* Scène 6 : Enfant sur trottinette trop grande */
+  enfant_trot: (ctx, W, H, t) => {
+    // Ciel ensoleillé parc
+    const sky = ctx.createLinearGradient(0,0,0,H*0.5);
+    sky.addColorStop(0,'#a8d8f0'); sky.addColorStop(1,'#c8eaf8');
+    ctx.fillStyle=sky; ctx.fillRect(0,0,W,H*0.5);
+    // Herbe
+    ctx.fillStyle='#7ab848'; ctx.fillRect(0,H*0.45,W,H*0.55);
+    // Allée béton
+    ctx.fillStyle='#d8d0c8'; ctx.fillRect(0,H*0.55,W,H*0.2);
+    ctx.setLineDash([12,10]); ctx.strokeStyle='rgba(160,140,120,0.4)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(0,H*0.65); ctx.lineTo(W,H*0.65); ctx.stroke();
+    ctx.setLineDash([]);
+    // Arbres parc
+    [60,160,450,560].forEach(tx => {
+      ctx.fillStyle='#5a9a30'; ctx.beginPath(); ctx.arc(tx,H*0.35,22,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#6a4020'; ctx.fillRect(tx-5,H*0.35+18,10,28);
+    });
+    // Branche au sol
+    ctx.fillStyle='#8a6a40'; ctx.fillRect(W*0.5,H*0.6,40,6);
+    ctx.fillRect(W*0.52,H*0.56,6,10);
+    // Poussette qui traverse (depuis t=5)
+    if (t > 5) {
+      const pX = W*0.62, pY = H*0.55 + Math.max(0,(t-5)*15);
+      ctx.fillStyle='#e8a0c0'; ctx.fillRect(pX,pY-20,30,20);
+      ctx.beginPath(); ctx.arc(pX+8,pY,6,0,Math.PI*2); ctx.fillStyle='#c07090'; ctx.fill();
+      ctx.beginPath(); ctx.arc(pX+22,pY,6,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(255,61,87,0.8)'; ctx.font='bold 11px Barlow'; ctx.fillText('⚠', pX+5,pY-28);
+    }
+    // NOÉ sur trottinette trop grande  -  avance
+    const noX = Math.min(W*0.1+t*20, W*0.52);
+    drawTrot(ctx, noX, H*0.56, '#f0800a', 0.75);
+    ctx.font='bold 14px Barlow'; ctx.fillText('ENF', noX-14, H*0.42);
+    // Badge âge
+    ctx.fillStyle='rgba(255,61,87,0.85)'; ctx.fillRect(8,H*0.08,180,22);
+    ctx.fillStyle='#fff'; ctx.font='bold 11px Barlow,sans-serif';
+    ctx.fillText('Noé, 9 ans · Minimum légal : 12 ans', 14,H*0.08+15);
+  },
+
+  /* Scène 7 : Senior sur piste cyclable */
+  senior_piste: (ctx, W, H, t) => {
+    const sky2 = ctx.createLinearGradient(0,0,0,H*0.45);
+    sky2.addColorStop(0,'#c8dff0'); sky2.addColorStop(1,'#ddeef8');
+    ctx.fillStyle=sky2; ctx.fillRect(0,0,W,H*0.45);
+    // Piste cyclable rouge
+    ctx.fillStyle='#c8d8c0'; ctx.fillRect(0,H*0.5,W,H*0.5);
+    ctx.fillStyle='#d44040'; ctx.fillRect(0,H*0.5,W,H*0.15);
+    // Marquage vélo
+    ctx.fillStyle='rgba(255,255,255,0.6)'; ctx.font='bold 22px Barlow';
+    ctx.fillText('🚲', W*0.4,H*0.63);
+    ctx.setLineDash([15,12]); ctx.strokeStyle='rgba(200,50,50,0.4)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(0,H*0.57); ctx.lineTo(W,H*0.57); ctx.stroke();
+    ctx.setLineDash([]);
+    // Arbres bordure
+    [80,240,420,590].forEach(tx => {
+      ctx.fillStyle='#4a8a28'; ctx.beginPath(); ctx.arc(tx,H*0.3,15,0,Math.PI*2); ctx.fill();
+    });
+    // MIREILLE  -  marche au milieu piste
+    const mirX = W*0.42 + Math.sin(t*0.5)*8;
+    const mirY = H*0.52;
+    ctx.fillStyle='#6060c0'; ctx.fillRect(mirX-8,mirY-22,16,26);
+    ctx.beginPath(); ctx.arc(mirX,mirY-28,9,0,Math.PI*2); ctx.fillStyle='#c0a080'; ctx.fill();
+    // Canne
+    ctx.strokeStyle='#8a6a40'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(mirX+10,mirY); ctx.lineTo(mirX+16,mirY+22); ctx.stroke();
+    ctx.font='bold 13px Barlow'; ctx.fillStyle='#6a6a6a'; ctx.fillText('👵', mirX-12, mirY-42);
+    // CYCLISTE qui approche depuis la droite
+    const cycX = Math.max(W*0.85 - t*22, mirX+35);
+    ctx.fillStyle='#1a6fa8';
+    ctx.fillRect(cycX-8,mirY-24,16,26);
+    ctx.beginPath(); ctx.arc(cycX,mirY-30,9,0,Math.PI*2); ctx.fillStyle='#aaccee'; ctx.fill();
+    [cycX-10, cycX+10].forEach(wx => {
+      ctx.beginPath(); ctx.arc(wx,mirY+4,7,0,Math.PI*2); ctx.strokeStyle='#1a6fa8'; ctx.lineWidth=2; ctx.stroke();
+    });
+    // Sonnette (après t=4)
+    if (t > 4) {
+      ctx.fillStyle='rgba(26,111,168,0.85)'; ctx.fillRect(cycX-18,mirY-56,36,20);
+      ctx.fillStyle='#fff'; ctx.font='bold 11px Barlow'; ctx.fillText('🔔 RING', cycX-14,mirY-42);
+    }
+    // Distance
+    if (t > 3) {
+      ctx.fillStyle='rgba(230,126,34,0.85)'; ctx.fillRect(8,H*0.08,200,22);
+      ctx.fillStyle='#fff'; ctx.font='bold 11px Barlow,sans-serif';
+      const d = Math.max(0,Math.round((cycX-mirX)/W*20));
+      ctx.fillText(`Distance restante : ~${d} m`, 14,H*0.08+15);
+    }
+  },
+
+  /* Scène 8 : Actif  -  livraison, sens interdit */
+  actif_livraison: (ctx, W, H, t) => {
+    const sky3 = ctx.createLinearGradient(0,0,0,H*0.4);
+    sky3.addColorStop(0,'#d0dce8'); sky3.addColorStop(1,'#e4eef4');
+    ctx.fillStyle=sky3; ctx.fillRect(0,0,W,H*0.4);
+    // Immeubles
+    [[20,60,50,H*0.4],[100,40,60,H*0.4],[420,30,70,H*0.4],[520,50,55,H*0.4]].forEach(([x,y,w,h]) => {
+      ctx.fillStyle='#c0b8b0'; ctx.fillRect(x,y,w,h);
+      for(let wx=x+8;wx<x+w-8;wx+=16) for(let wy=y+8;wy<y+h-8;wy+=14){
+        ctx.fillStyle=Math.random()<0.5?'#fffce0':'#b0a898'; ctx.fillRect(wx,wy,10,8);
+      }
+    });
+    // Rue étroite
+    ctx.fillStyle='#c0b8b0'; ctx.fillRect(0,H*0.4,W,H*0.6);
+    ctx.fillStyle='#a8a0a8'; ctx.fillRect(0,H*0.4,W,3);
+    // Panneau sens interdit
+    const siX = W*0.08, siY = H*0.28;
+    ctx.fillStyle='#e53935'; ctx.beginPath(); ctx.arc(siX,siY,16,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.fillRect(siX-10,siY-3,20,6);
+    ctx.fillStyle='#555'; ctx.fillRect(siX-3,siY+13,6,20);
+    // Voiture venant en face (depuis t=3)
+    if (t > 3) {
+      const voitX = Math.max(W*0.75 - (t-3)*25, W*0.3);
+      ctx.fillStyle='#2266aa'; ctx.fillRect(voitX,H*0.5,60,30);
+      ctx.fillStyle='#aaccee'; ctx.fillRect(voitX+5,H*0.48,25,15);
+      ctx.fillStyle='#111';
+      ctx.beginPath(); ctx.arc(voitX+10,H*0.8,9,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(voitX+50,H*0.8,9,0,Math.PI*2); ctx.fill();
+      // Phares
+      ctx.fillStyle='rgba(255,240,100,0.8)'; ctx.beginPath(); ctx.arc(voitX,H*0.58,6,0,Math.PI*2); ctx.fill();
+    }
+    // KARIM vélo cargo avance
+    const karX = Math.min(W*0.1+t*18, W*0.55);
+    ctx.fillStyle='#e67e22';
+    ctx.fillRect(karX-12,H*0.48,44,22); // cargo box
+    ctx.fillStyle='#f0a060'; ctx.fillRect(karX-8,H*0.44,16,20); // corps
+    ctx.beginPath(); ctx.arc(karX,H*0.42,8,0,Math.PI*2); ctx.fillStyle='#c08060'; ctx.fill();
+    [karX-12, karX+16].forEach(wx => {
+      ctx.beginPath(); ctx.arc(wx,H*0.72,7,0,Math.PI*2); ctx.strokeStyle='#e67e22'; ctx.lineWidth=2; ctx.stroke();
+    });
+    ctx.font='bold 11px Barlow'; ctx.fillStyle='#333';
+    ctx.fillText('LIVRAISON', karX-16, H*0.38);
+    // Hésitation visuelle
+    if (t > 1.5 && t < 4) {
+      ctx.fillStyle='rgba(230,126,34,0.15)'; ctx.beginPath(); ctx.arc(karX,H*0.5,25,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#e67e22'; ctx.font='bold 16px Barlow'; ctx.fillText('?', karX-4,H*0.48);
+    }
+  },
+
+  /* Scène 9 : Famille à vélo */
+  famille_velo: (ctx, W, H, t) => {
+    const sky4 = ctx.createLinearGradient(0,0,0,H*0.45);
+    sky4.addColorStop(0,'#b8d8f0'); sky4.addColorStop(1,'#d4eaf8');
+    ctx.fillStyle=sky4; ctx.fillRect(0,0,W,H*0.45);
+    // Piste verte
+    ctx.fillStyle='#9ac860'; ctx.fillRect(0,H*0.45,W,H*0.2);
+    ctx.fillStyle='#c8e890'; ctx.fillRect(0,H*0.47,W,H*0.07);
+    // Route
+    ctx.fillStyle='#c0b8b0'; ctx.fillRect(0,H*0.65,W,H*0.35);
+    ctx.setLineDash([18,14]); ctx.strokeStyle='rgba(160,140,120,0.4)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(0,H*0.78); ctx.lineTo(W,H*0.78); ctx.stroke();
+    ctx.setLineDash([]);
+    // Séparateur piste/route
+    ctx.fillStyle='#708858'; ctx.fillRect(0,H*0.64,W,3);
+    // Arbres bordure
+    [50,150,300,470,590].forEach(tx => {
+      ctx.fillStyle='#5a9a30'; ctx.beginPath(); ctx.arc(tx,H*0.3,14,0,Math.PI*2); ctx.fill();
+    });
+    // Formation famille : adulte, enfant1, enfant2 (mauvaise ordre  -  adultes PAS encadrés)
+    const off = t*16;
+    // Papa devant (correct ? non : pas encadrement)
+    const papaX = Math.min(W*0.12+off, W*0.7);
+    drawVelo(ctx, papaX, H*0.52, '#1a6fa8', true);
+    // Léo (6 ans)  -  2e  -  s'écarte soudainement après t=5
+    const leoX = Math.min(W*0.06+off, papaX-30);
+    const leoEcart = t > 5 ? Math.min((t-5)*18, 40) : 0; // écart vers la chaussée
+    drawVelo(ctx, leoX, H*0.52+leoEcart*0.8, '#f0800a', false, 0.75);
+    ctx.font='12px Barlow'; ctx.fillText('ENF', leoX-10, H*0.44+leoEcart*0.8);
+    if (t > 5 && leoEcart > 10) {
+      ctx.fillStyle='rgba(255,61,87,0.85)'; ctx.font='bold 11px Barlow';
+      ctx.fillText('! ECARTE !', leoX-20, H*0.36+leoEcart*0.8);
+    }
+    // Emma (9 ans)
+    const emmaX = Math.min(W*0.04+off, leoX-25);
+    drawVelo(ctx, emmaX, H*0.52, '#e67e22', false, 0.8);
+    ctx.font='12px Barlow'; ctx.fillText('👧', emmaX-10, H*0.44);
+    // Maman serre-file
+    const mamX = Math.min(W*0.01+off, emmaX-30);
+    drawVelo(ctx, mamX, H*0.52, '#c2185b', true);
+    // Voiture derrière
+    if (t > 4) {
+      const voitX = Math.max(0, mamX-50-(t-4)*10);
+      ctx.fillStyle='#6090c0'; ctx.fillRect(voitX,H*0.67,55,26);
+      ctx.fillStyle='#aaccee'; ctx.fillRect(voitX+5,H*0.65,24,14);
+      ctx.fillStyle='#111';
+      ctx.beginPath(); ctx.arc(voitX+10,H*0.93,8,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(voitX+44,H*0.93,8,0,Math.PI*2); ctx.fill();
+    }
+    // Labels
+    ctx.fillStyle='rgba(26,111,168,0.85)'; ctx.fillRect(8,H*0.06,200,20);
+    ctx.fillStyle='#fff'; ctx.font='bold 10px Barlow,sans-serif';
+    ctx.fillText('Formation famille : adultes encadrent ?', 12,H*0.06+14);
+  }
+};
+
+
+const labelMap = {
+  camion_feu: 'Vue de dessus  -  Carrefour',
+  nuit_casque: 'Vue de dessus  -  Trottoir nuit',
+  telephone_piste: 'Vue de dessus  -  Piste cyclable',
+  sol_mouille: 'Vue de dessus  -  Route mouillée',
+  alcool_nuit: 'Vue de dessus  -  Retour de soirée',
+  enfant_trot: 'Vue de dessus  -  Parc',
+  senior_piste: 'Vue de dessus  -  Piste cyclable',
+  actif_livraison: 'Vue de dessus  -  Rue étroite',
+  famille_velo: 'Vue de dessus  -  Piste + route'
+};
+
+/* Minimaps statiques */
+function drawMinimap(ctx, type, W, H) {
+  ctx.fillStyle = '#fce4dc'; ctx.fillRect(0,0,W,H);
+  const fns = {
+    camion_feu: () => {
+      // Route
+      ctx.fillStyle='#2d2d3d'; ctx.fillRect(0,H*0.3,W,H*0.55);
+      // Carrefour simulé
+      ctx.fillStyle='#2d2d3d'; ctx.fillRect(W*0.5,0,W*0.2,H);
+      // Camion (vu du dessus)
+      ctx.fillStyle='#3a5a8a'; ctx.fillRect(W*0.25,H*0.35,80,40);
+      // Zone angle mort hachurée
+      ctx.save(); ctx.globalAlpha=0.4;
+      ctx.fillStyle='#ff3d57';
+      ctx.beginPath(); ctx.moveTo(W*0.55,H*0.55); ctx.lineTo(W*0.75,H*0.8); ctx.lineTo(W*0.55,H*0.8); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.font='bold 10px Exo 2'; ctx.fillStyle='#ff3d57';
+      ctx.fillText('⚠ ANGLE MORT', W*0.55,H*0.75);
+      // Trottinette
+      ctx.fillStyle='#00e5a0';
+      ctx.beginPath(); ctx.arc(W*0.3,H*0.65,6,0,Math.PI*2); ctx.fill();
+    },
+    nuit_casque: () => {
+      ctx.fillStyle='#2d2d3d'; ctx.fillRect(0,H*0.4,W,H*0.6);
+      ctx.fillStyle='#1a1a22'; ctx.fillRect(0,H*0.6,W,H*0.4);
+      ctx.fillStyle='#ff3d57'; ctx.beginPath(); ctx.arc(W*0.45,H*0.5,6,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#888'; ctx.beginPath(); ctx.arc(W*0.65,H*0.5,5,0,Math.PI*2); ctx.fill();
+      ctx.font='10px Barlow'; ctx.fillStyle='#ff3d57'; ctx.fillText('⛑️❌', W*0.38,H*0.35);
+    },
+    telephone_piste: () => {
+      ctx.fillStyle='#555'; ctx.fillRect(0,H*0.4,W,H*0.6);
+      ctx.fillStyle='#8b1a1a'; ctx.fillRect(0,H*0.4,W,H*0.2);
+      ctx.fillStyle='#ffc300'; ctx.beginPath(); ctx.arc(W*0.3,H*0.5,6,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#3d9eff'; ctx.beginPath(); ctx.arc(W*0.6,H*0.5,6,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='rgba(255,61,87,0.6)'; ctx.lineWidth=1.5; ctx.setLineDash([4,4]);
+      ctx.beginPath(); ctx.moveTo(W*0.36,H*0.5); ctx.lineTo(W*0.54,H*0.5); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font='10px Barlow'; ctx.fillStyle='#ff3d57'; ctx.fillText('12,5m', W*0.38,H*0.42);
+    },
+    sol_mouille: () => {
+      ctx.fillStyle='#1e1e2e'; ctx.fillRect(0,H*0.4,W,H*0.6);
+      const ref2=ctx.createLinearGradient(0,H*0.4,0,H); ref2.addColorStop(0,'rgba(100,130,200,0.2)'); ref2.addColorStop(1,'transparent');
+      ctx.fillStyle=ref2; ctx.fillRect(0,H*0.4,W,H*0.6);
+      ctx.fillStyle='#00e5a0'; ctx.beginPath(); ctx.arc(W*0.25,H*0.55,6,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#ff6a6a'; ctx.beginPath(); ctx.arc(W*0.6,H*0.55,7,0,Math.PI*2); ctx.fill();
+      ctx.font='10px Barlow'; ctx.fillStyle='#ffc300'; ctx.fillText('Sol mouillé +40-50%', 8,H*0.3);
+    },
+    enfant_trot: () => {
+      ctx.fillStyle='#7ab848'; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#d8d0c8'; ctx.fillRect(0,H*0.55,W,H*0.2);
+      ctx.fillStyle='#f0800a'; ctx.beginPath(); ctx.arc(W*0.35,H*0.62,6,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#e8a0c0'; ctx.fillRect(W*0.6,H*0.58,14,10);
+      ctx.font='10px Barlow'; ctx.fillStyle='#c62828'; ctx.fillText('⚠ Âge min : 12 ans', 8,H*0.25);
+    },
+    senior_piste: () => {
+      ctx.fillStyle='#c8d8c0'; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#d44040'; ctx.fillRect(0,H*0.4,W,H*0.2);
+      ctx.fillStyle='#6060c0'; ctx.beginPath(); ctx.arc(W*0.45,H*0.5,7,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#1a6fa8'; ctx.beginPath(); ctx.arc(W*0.75,H*0.5,6,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='rgba(26,111,168,0.5)'; ctx.lineWidth=1.5; ctx.setLineDash([4,4]);
+      ctx.beginPath(); ctx.moveTo(W*0.52,H*0.5); ctx.lineTo(W*0.69,H*0.5); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font='10px Barlow'; ctx.fillStyle='#1a6fa8'; ctx.fillText('Piste cyclable', 8,H*0.35);
+    },
+    actif_livraison: () => {
+      ctx.fillStyle='#c0b8b0'; ctx.fillRect(0,H*0.4,W,H*0.6);
+      ctx.fillStyle='#e67e22'; ctx.beginPath(); ctx.arc(W*0.3,H*0.6,6,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#2266aa'; ctx.fillRect(W*0.65,H*0.56,22,14);
+      ctx.fillStyle='#e53935'; ctx.beginPath(); ctx.arc(W*0.08,H*0.5,8,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#fff'; ctx.fillRect(W*0.04,H*0.48,8,3);
+      ctx.font='10px Barlow'; ctx.fillStyle='#333'; ctx.fillText('Sens interdit ?', W*0.12,H*0.35);
+    },
+    famille_velo: () => {
+      ctx.fillStyle='#9ac860'; ctx.fillRect(0,H*0.3,W,H*0.25);
+      ctx.fillStyle='#c0b8b0'; ctx.fillRect(0,H*0.55,W,H*0.45);
+      const cols = ['#1a6fa8','#f0800a','#e67e22','#c2185b'];
+      cols.forEach((c,i) => {
+        ctx.fillStyle=c; ctx.beginPath(); ctx.arc(W*0.6-i*22,H*0.42,5,0,Math.PI*2); ctx.fill();
+      });
+      ctx.fillStyle='#6090c0'; ctx.fillRect(W*0.1,H*0.6,20,12);
+      ctx.font='10px Barlow'; ctx.fillStyle='#1a6fa8'; ctx.fillText('Formation famille', 8,H*0.25);
+    },
+    alcool_nuit: () => {
+      ctx.fillStyle='#c0c8e0'; ctx.fillRect(0,H*0.5,W,H*0.5);
+      ctx.fillStyle='#ff6a22'; ctx.beginPath(); ctx.arc(W*0.4,H*0.58,7,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='rgba(255,106,34,0.5)'; ctx.lineWidth=1.5;
+      ctx.beginPath();
+      for(let i=0;i<8;i++) ctx.lineTo(W*0.1+i*W*0.1, H*0.55+(i%2===0?-10:10));
+      ctx.stroke();
+      ctx.font='10px Barlow'; ctx.fillStyle='#ff3d57'; ctx.fillText('23:30 · Alcool · Sans casque', 8,H*0.35);
+    }
+  };
+  const fn = fns[type]; if(fn) fn();
+}
+
+/* ---
+   RÉPONDRE
+--- */
+function answer(idx) {
+  if (answered) return;
+  answered = true;
+  const sc = SCENARIOS[currentIdx];
+  const isCorrect = idx === sc.correct;
+  const pts = sc.choix[idx].score;
+  totalScore += pts;
+  responses.push({ sc, isCorrect, idx, pts });
+
+  document.querySelectorAll('.q-choice').forEach((b,i) => {
+    b.disabled = true;
+    if (i === sc.correct) b.classList.add('correct');
+    else if (i === idx && !isCorrect) b.classList.add('wrong');
+    else if (i === idx) b.classList.add('neutral-shown');
+  });
+
+  const data = isCorrect ? sc.fb_safe : sc.fb_ko;
+  const fb = document.getElementById('q-feedback');
+  fb.className = 'q-feedback ' + (isCorrect ? 'fb-ok' : 'fb-ko');
+  document.getElementById('fb-hd').textContent = data.hd;
+  document.getElementById('fb-body').innerHTML = data.body;
+  document.getElementById('fb-stats').innerHTML = data.stats.map(s => `<span class="fb-stat-chip">${s}</span>`).join('');
+  document.getElementById('fb-biais').innerHTML = `🧠 Biais cognitif : <em>${data.biais}</em>`;
+  fb.style.display = 'block';
+
+  document.getElementById('q-score-live').textContent = `${totalScore} pts`;
+  document.getElementById('btn-next-q').style.display = 'block';
+  if (!isCorrect) fb.classList.add('shake');
+}
+
+/* ---
+   SUIVANT / RÉSULTAT
+--- */
+function nextScenario() {
+  currentIdx++;
+  if (currentIdx >= SCENARIOS.length) { showResult(); return; }
+  showScreen('screen-anim');
+  loadAnimation();
+}
+
+function showResult() {
+  showScreen('screen-result');
+  const pct = totalScore/900;
+  let badge, color, msg;
+  if (pct>=0.84) { badge='🏆'; color='#d84e2e'; msg='<strong>Excellent !</strong> Tu as parfaitement identifié les risques et les biais cognitifs. Tu peux aller l\'expliquer aux autres au stand  -  et peut-être à la PM aussi !'; }
+  else if (pct>=0.6) { badge='✅'; color='#d84e2e'; msg='<strong>Bien joué !</strong> Tu connais les principaux risques. Quelques situations t\'ont surpris  -  c\'est normal, les biais cognitifs travaillent dans l\'ombre.'; }
+  else if (pct>=0.35) { badge='🛴'; color='#e67e22'; msg='Tu as découvert des risques importants. <strong>Les données ONISR confirment</strong> que ces scénarios correspondent aux accidents réels.'; }
+  else { badge='🌱'; color='#c0392b'; msg='C\'est un bon début ! <strong>Ces règles existent pour protéger tout le monde.</strong> Le simulateur est là pour apprendre  -  rejoue !'; }
+
+  document.getElementById('res-badge').textContent = badge;
+  document.getElementById('res-score').textContent = totalScore;
+  document.getElementById('res-score').style.color = color;
+  document.getElementById('res-msg').innerHTML = msg;
+
+  // Stats perso
+  const correct = responses.filter(r=>r.isCorrect).length;
+  document.getElementById('res-stats').innerHTML = `
+    <div class="res-stat"><div class="res-stat-n" style="color:#d84e2e">${correct}/5</div><div class="res-stat-l">bonnes réponses</div></div>
+    <div class="res-stat"><div class="res-stat-n" style="color:#e67e22">${totalScore}</div><div class="res-stat-l">points sur 900</div></div>
+    <div class="res-stat"><div class="res-stat-n" style="color:#1a6fa8">${Math.round(pct*100)}%</div><div class="res-stat-l">de réussite</div></div>`;
+
+  // Récap biais
+  document.getElementById('res-recap').innerHTML = responses.map(r =>
+    `<div class="rec-item">
+      <span class="rec-icon">${r.isCorrect?'✅':'⚠️'}</span>
+      <div><strong>${r.sc.titre}</strong>  -  ${r.pts} pts<br>
+      <em style="font-size:12px;color:#1a6fa8">${r.sc.fb_safe.biais}</em></div>
+    </div>`
+  ).join('');
+}
+
+/* Init */
+showScreen('screen-intro');
+</script>
+</body>
+</html>
